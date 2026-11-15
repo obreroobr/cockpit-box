@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: box
 resources:
   - namespace.yaml
+  - rbac.yaml
   - db.yaml
   - redis.yaml
   - api.yaml
