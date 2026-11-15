@@ -1,0 +1,14 @@
+[Unit]
+Description=Cockpit Box - initialisation au premier démarrage
+After=k3s.service
+Requires=k3s.service
+ConditionPathExists=!/var/lib/box/.initialized
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/box-firstboot.sh
+RemainAfterExit=yes
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

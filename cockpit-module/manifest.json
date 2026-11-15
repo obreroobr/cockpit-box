@@ -1,0 +1,13 @@
+{
+  "version": 0,
+  "requires": { "cockpit": "270" },
+  "menu": {
+    "index": {
+      "label": "Cockpit Box",
+      "order": 50,
+      "keywords": [
+        { "matches": ["box", "tickets", "agents", "kb"] }
+      ]
+    }
+  }
+}

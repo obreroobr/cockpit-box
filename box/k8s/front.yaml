@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: front
+  namespace: box
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: front}
+  template:
+    metadata:
+      labels: {app: front}
+    spec:
+      containers:
+        - name: front
+          image: cockpit-box-front:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: front
+  namespace: box
+spec:
+  selector: {app: front}
+  ports:
+    - port: 80
+      targetPort: 8080

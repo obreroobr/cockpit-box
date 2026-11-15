@@ -1,0 +1,25 @@
+# Lance l'image Box (Rocky 10 + systemd + K3S + Cockpit)
+# K3S dans Docker exige un conteneur privilégié avec cgroup/systemd.
+services:
+  box:
+    image: cockpit-box-os:latest
+    container_name: cockpit-box-os
+    privileged: true
+    cgroup: host
+    tmpfs:
+      - /run
+      - /tmp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - box-k3s:/var/lib/rancher/k3s
+      - box-kubelet:/var/lib/kubelet
+      - ./images:/opt/box/images:ro
+    ports:
+      - "9090:9090"   # Cockpit
+      - "8080:80"     # Application Box (via Traefik)
+      - "6443:6443"   # API Kubernetes
+    restart: unless-stopped
+
+volumes:
+  box-k3s:
+  box-kubelet:
