@@ -5,15 +5,11 @@
 
 ARG ROCKY_VERSION=10
 
-# ---------- Étape 1 : build des images applicatives ----------
-FROM rockylinux/rockylinux:${ROCKY_VERSION} AS cockpit-module
-COPY cockpit-module /build/cockpit-module
-
-# ---------- Étape 2 : image finale ----------
 FROM rockylinux/rockylinux:${ROCKY_VERSION}
 
 ARG K3S_VERSION=v1.37.1+k3s1
 ARG TARGETARCH
+ARG ADMIN_PASSWORD=changeme
 
 ENV container=docker \
     K3S_VERSION=${K3S_VERSION}
@@ -32,8 +28,39 @@ RUN dnf -y install epel-release \
 # Nettoyage systemd (nécessaire pour un systemd fonctionnel en conteneur)
 RUN find /etc/systemd/system /lib/systemd/system/sysinit.target.wants \
       -type l -not -name 'systemd-tmpfiles-setup*' -delete 2>/dev/null || true \
- && systemctl set-default multi-user.target \
- && systemctl enable cockpit.socket
+ && systemctl set-default multi-user.target
+
+# Cockpit : configuration HTTP sans TLS
+RUN mkdir -p /etc/cockpit && cat > /etc/cockpit/cockpit.conf <<'EOF'
+[WebService]
+AllowUnencrypted=true
+Origins=http://localhost:9090 ws://localhost:9090
+EOF
+
+# Cockpit : service direct (remplace cockpit.socket / cockpit-tls)
+# Service Cockpit HTTP direct sur 9090, avec le socket de session
+RUN cat > /etc/systemd/system/cockpit-ws-direct.service <<'EOF'
+[Unit]
+Description=Cockpit WS (no TLS, direct)
+Wants=cockpit-session.socket
+After=cockpit-session.socket
+
+[Service]
+ExecStartPre=/usr/bin/systemctl start cockpit-session.socket
+ExecStart=/usr/libexec/cockpit-ws --no-tls -p 9090 -a 0.0.0.0
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+RUN systemctl enable cockpit-ws-direct.service
+
+# Utilisateur admin pour Cockpit
+RUN useradd -m -s /bin/bash -G wheel admin \
+ && echo "admin:${ADMIN_PASSWORD}" | chpasswd \
+ && sed -i '/^admin$/d' /etc/cockpit/disallowed-users 2>/dev/null || true
 
 # K3S : binaire (amd64 ou arm64)
 RUN set -eux; \
@@ -61,7 +88,7 @@ COPY box/systemd/box-firstboot.service /etc/systemd/system/box-firstboot.service
 RUN chmod +x /usr/local/bin/box-firstboot.sh \
  && systemctl enable k3s.service box-firstboot.service
 
-# Images applicatives pré-chargées (optionnel : fournies à la construction)
+# Images applicatives pré-chargées (optionnel)
 RUN mkdir -p /var/lib/rancher/k3s/agent/images /opt/box/images
 
 EXPOSE 9090 6443 80 443
