@@ -11,6 +11,7 @@ spec:
     metadata:
       labels: {app: api}
     spec:
+      serviceAccountName: api
       containers:
         - name: api
           image: cockpit-box-api:latest
